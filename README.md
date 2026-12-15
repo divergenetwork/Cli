@@ -37,8 +37,9 @@ printed made the answer. `diverge-cli` and `diverge-sdk` are always the same ver
 Each call runs on a thread of its own, since a run of the CLI's does
 not move between threads.
 
-**It does not build yet.** `diverge-cli` is not on crates.io, and the
-repository has no `Cargo.lock` until it is.
+`diverge-cli` is on crates.io from 1.0.4. It is imported with
+`default-features = false`, which leaves out the daemon and the
+provider it otherwise builds.
 
 ## Releasing
 
