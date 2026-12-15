@@ -9,14 +9,17 @@
 //! 2. **There is no `--daemon` and no `--account`.** The daemon is the
 //!    one this tool runs under, reached through the proxy beside the
 //!    program, and the one who asks is the tool: see [`Proxy`].
-//! 3. **`--timeout` is required.** The CLI takes a line with none, and
-//!    then waits for as long as the request does, which for some is
-//!    for ever: a list kept open with `--watch`, a log watched, a
-//!    request nobody answers. A call that never ends is one an agent
-//!    never comes back from, so a line with no `--timeout` is refused
-//!    here, and no call can be made that does not end.
-//! 4. **`--help` needs none.** The CLI answers a help text without
-//!    putting anything, and it is answered as it is.
+//! 3. **Every call has a timeout, which is the call's own and not the
+//!    line's.** The CLI takes a line with no `--timeout`, and then
+//!    waits for as long as the request does, which for some is for
+//!    ever: a list kept open with `--watch`, a log watched, a request
+//!    nobody answers. A call that never ends is one an agent never
+//!    comes back from. So the tool takes the seconds beside the line,
+//!    and no call can be made without them: when they have passed the
+//!    request is abandoned, and what was printed by then is answered.
+//! 4. **The CLI's own `--timeout` is left as it is.** A line may still
+//!    carry it, and it does what it does in the CLI. Where it does,
+//!    the call ends at whichever of the two is sooner.
 //! 5. **The answer is what the CLI printed**: its standard output, and
 //!    then its standard error. A code that is not `0` is said on a
 //!    last line, and makes the call an error. Nothing is fed to the
@@ -30,9 +33,6 @@ use diverge_sdk::container_proxy::inside::Client;
 use diverge_sdk::wire::client::handle::Handle;
 
 use crate::NAME;
-
-/// What a line with no `--timeout` is refused with: rule 3.
-pub const REQUIRED: &str = "`--timeout <seconds>` is required: a call must say how long it may take, and is abandoned when that long has passed, with what it printed by then answered. Add it anywhere in the list, as [\"agents\", \"list\", \"--timeout\", \"30\"]. Only `--help` needs none.";
 
 /// What a call that printed nothing, and ended well, answers.
 pub const NOTHING: &str = "[nothing was printed]";
@@ -104,17 +104,23 @@ pub fn answer(captured: &Captured) -> Answer {
     Answer { text, failed }
 }
 
-/// One call: rules 1 to 5.
-pub async fn run(arguments: Vec<String>, dial: &dyn Dial) -> Answer {
-    let line = match Line::parse(NAME, stripped(arguments)) {
+/// How long a request may take, in seconds: the call's own, or the
+/// line's `--timeout` where it has one that is sooner. Rules 3 and 4.
+fn within(own: Option<u64>, call: u64) -> u64 {
+    own.map_or(call, |own| own.min(call))
+}
+
+/// One call, which may take `timeout_seconds` at most: rules 1 to 5.
+pub async fn run(arguments: Vec<String>, timeout_seconds: u64, dial: &dyn Dial) -> Answer {
+    let mut line = match Line::parse(NAME, stripped(arguments)) {
         Ok(line) => line,
-        // Rule 4, and a line the CLI does not take: what it printed in its place.
+        // A help text, or a line the CLI does not take: what it printed in its place.
         Err(said) => return answer(&said),
     };
-    // Rule 3.
-    if line.timeout.is_none() {
-        return Answer { text: REQUIRED.to_string(), failed: true };
-    }
+    // Rules 3 and 4: the CLI's own timeout abandons the request and
+    // keeps what was printed. It is the call's, or the line's own
+    // where that is sooner.
+    line.timeout = Some(within(line.timeout, timeout_seconds));
     answer(&line.run(dial).await)
 }
 
@@ -137,7 +143,7 @@ mod tests {
 
     #[test]
     fn diverge_run_is_built_in_however_much_of_it_is_written() {
-        let bare = list(&["agents", "list", "--timeout", "30"]);
+        let bare = list(&["agents", "list", "--watch"]);
         for written in [&["diverge", "run"][..], &["daemon", "run"], &["diverge", "daemon", "run"], &["run"], &[]] {
             let mut line = list(written);
             line.extend(bare.clone());
@@ -171,19 +177,28 @@ mod tests {
         assert!(!answer(&Captured { stdout: vec![0xff, 0xfe], stderr: Vec::new(), code: 0 }).text.is_empty());
     }
 
+    #[test]
+    fn the_sooner_of_the_two_timeouts_ends_the_call() {
+        // With none of its own, the line has the call's: no request is put without one.
+        assert_eq!(within(None, 30), 30);
+        // Its own is kept where it is sooner, and is no way past the call's.
+        assert_eq!((within(Some(5), 30), within(Some(30), 30), within(Some(3600), 30)), (5, 30, 30));
+    }
+
     #[tokio::test]
-    async fn a_line_with_no_timeout_is_refused_and_help_needs_none() {
-        // Refused before anything is put: the daemon here cannot be reached.
-        for line in [&["agents", "list"][..], &["run", "agents", "list", "--watch"], &["agents", "list", "request-schema"]] {
-            assert_eq!(run(list(line), &Never).await, Answer { text: REQUIRED.to_string(), failed: true }, "{line:?}");
+    async fn every_call_is_put_with_a_timeout_and_the_lines_own_is_left_to_it() {
+        // A line is put, with or without a timeout of its own: here the daemon cannot be reached, which is the CLI's failure and not a refusal of the line.
+        for line in [&["agents", "list"][..], &["run", "agents", "list", "--watch"], &["diverge", "run", "agents", "list"], &["agents", "list", "--timeout", "30"], &["--timeout", "2", "agents", "list"]] {
+            let put = run(list(line), 5, &Never).await;
+            assert!(put.failed && put.text.contains("no daemon is dialled in a test"), "{line:?}: {put:?}");
         }
         // Help is the CLI's own, and is no failure.
         for line in [&["--help"][..], &["agents", "--help"], &["diverge", "run", "agents", "list", "--help"]] {
-            let help = run(list(line), &Never).await;
-            assert!(!help.failed && help.text != REQUIRED && help.text.contains("Usage"), "{line:?}: {help:?}");
+            let help = run(list(line), 5, &Never).await;
+            assert!(!help.failed && help.text.contains("Usage"), "{line:?}: {help:?}");
         }
         // A line the CLI does not take is its refusal, with its code.
-        let unknown = run(list(&["no-such-family", "--timeout", "5"]), &Never).await;
+        let unknown = run(list(&["no-such-family"]), 5, &Never).await;
         assert!(unknown.failed && unknown.text.ends_with("[exit code 2]"), "{unknown:?}");
     }
 }

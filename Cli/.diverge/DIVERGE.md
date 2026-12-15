@@ -44,19 +44,21 @@ It takes no arguments. Each agent you give it to has one of its own.
 ## What an agent does with it
 
 An agent has one tool, `cli_run`. It takes a command line as a list of
-strings: what you would write after `diverge run`.
+strings, what you would write after `diverge run`, and how many
+seconds the call may take.
 
 ```json
-{ "args": ["agents", "list", "--timeout", "30"] }
+{ "args": ["agents", "list"], "timeout_seconds": 30 }
 ```
 
 - **It is the CLI.** Every family of requests, `--help` at every level,
   `request-schema` and `response-schema` beneath every request, and
   `--jq`. The Diverge skills that teach the CLI teach this tool.
-- **`--timeout <seconds>` is required** in every line but one that asks
-  for help. The call ends when that long has passed, with what was
-  printed by then, so no call runs for ever. A list kept open with
-  `--watch` runs for exactly that long.
+- **Every call says how long it may take.** It ends when that long has
+  passed, with what was printed by then, so no call runs for ever. A
+  list kept open with `--watch` runs for exactly that long. The CLI's
+  own `--timeout` still works in the list, and the sooner of the two
+  ends the call.
 - **There is no `--daemon` and no `--account`.** The daemon is the one
   the tool runs under, and the tool acts as itself. A request's `relay`
   still has another daemon serve it.
@@ -95,8 +97,7 @@ Nothing. Each call stands alone.
 
 | what the agent sees | why, and what to do |
 |---|---|
-| `--timeout <seconds>` is required | the line has none. Add it anywhere in the list, with how long the request may take |
-| `[exit code 1]`, and that the request was not complete within its seconds | the timeout was too short for the request. Ask again with a longer one |
+| `[exit code 1]`, and that the request was not complete within its seconds | `timeout_seconds` was too short for the request. Ask again with more |
 | `[exit code 2]` | the line is not one the CLI takes. `["--help"]`, or `--help` after any family, says what is |
 | `"forbidden"` on a request with `relay` | the other daemon decides, by the account your daemon's record of it names. Give that account what the request needs, on that daemon |
 | the tool does not start | its template was made with arguments. Make it with `"arguments": {}` |

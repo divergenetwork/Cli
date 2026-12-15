@@ -10,14 +10,14 @@ that gives an agent the Diverge command line.
 | **Document** | [`Cli/.diverge/DIVERGE.md`](Cli/.diverge/DIVERGE.md) |
 
 An agent has one tool, `cli_run`, and gives it what follows
-`diverge run`, as a list of strings:
+`diverge run`, as a list of strings, and how long the call may take:
 
 ```json
-{ "args": ["agents", "list", "--timeout", "30"] }
+{ "args": ["agents", "list"], "timeout_seconds": 30 }
 ```
 
 It answers what the CLI prints. Every request is there, with `--help`,
-the schemas and `--jq`. `--timeout` is required, so no call runs for
+the schemas and `--jq`. Every call has a timeout, so none runs for
 ever. The daemon is the one the tool runs under, and the tool acts as
 an administrator of it: **an agent that has this tool can do anything
 on its daemon.** The [document](Cli/.diverge/DIVERGE.md) says how to
@@ -31,8 +31,8 @@ The CLI is not written here. It is the crate
 [`diverge-cli`](https://github.com/divergenetwork/Diverge/tree/main/diverge-cli),
 the code the `diverge` binary runs, imported with none of its host's
 parts. `Cli/src/line.rs` is what stands between it and an agent: the
-prefix taken off, `--timeout` required, and what was printed made the
-answer. `diverge-cli` and `diverge-sdk` are always the same version.
+prefix taken off, the call's timeout made the CLI's, and what was
+printed made the answer. `diverge-cli` and `diverge-sdk` are always the same version.
 
 **It does not build yet.** `diverge-cli` is not on crates.io, and the
 repository has no `Cargo.lock` until it is.
