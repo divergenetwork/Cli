@@ -15,8 +15,9 @@
 //!    ever: a list kept open with `--watch`, a log watched, a request
 //!    nobody answers. A call that never ends is one an agent never
 //!    comes back from. So the tool takes the seconds beside the line,
-//!    and no call can be made without them: when they have passed the
-//!    request is abandoned, and what was printed by then is answered.
+//!    fifteen minutes where a call gives none and a day at most, and
+//!    no call is put without them: when they have passed the request
+//!    is abandoned, and what was printed by then is answered.
 //! 4. **The CLI's own `--timeout` is left as it is.** A line may still
 //!    carry it, and it does what it does in the CLI. Where it does,
 //!    the call ends at whichever of the two is sooner.

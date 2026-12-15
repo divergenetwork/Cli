@@ -10,15 +10,16 @@ that gives an agent the Diverge command line.
 | **Document** | [`Cli/.diverge/DIVERGE.md`](Cli/.diverge/DIVERGE.md) |
 
 An agent has one tool, `cli_run`, and gives it what follows
-`diverge run`, as a list of strings, and how long the call may take:
+`diverge run`, as a list of strings, and optionally how many seconds
+the call may take:
 
 ```json
-{ "args": ["agents", "list"], "timeout_seconds": 30 }
+{ "args": ["agents", "list"], "timeout": 30 }
 ```
 
 It answers what the CLI prints. Every request is there, with `--help`,
-the schemas and `--jq`. Every call has a timeout, so none runs for
-ever. The daemon is the one the tool runs under, and the tool acts as
+the schemas and `--jq`. Every call has a timeout, fifteen minutes
+unless it gives another and a day at most, so none runs for ever. The daemon is the one the tool runs under, and the tool acts as
 an administrator of it: **an agent that has this tool can do anything
 on its daemon.** The [document](Cli/.diverge/DIVERGE.md) says how to
 give it to an agent.
