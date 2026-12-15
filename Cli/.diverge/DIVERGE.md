@@ -63,10 +63,14 @@ many seconds the call may take.
   the tool runs under, and the tool acts as itself. A request's `relay`
   still has another daemon serve it.
 - **A line written with `diverge run` in front** has that taken off.
-- **It reaches no file on any machine and has no terminal.** The
-  requests that read or write a local file, `download` and `upload`,
-  are not there. `transfer` moves files between containers and
-  volumes, and `exec` runs a command in one.
+- **It has no terminal, and moves no file to or from a machine.** The
+  requests `terminal`, `download`, `upload` and `identities login` are
+  not there. `transfer` moves files between containers and volumes,
+  and `exec` runs a command in one.
+- **Two requests do less than in the CLI**, which feeds them from its
+  standard input, and the tool has none. `tools api` and
+  `tools frontend` send a request with no body. `requests listen`
+  shows the requests that wait, and cannot answer one.
 
 What an agent makes with it is recorded on the daemon as made by that
 agent's Cli tool.
