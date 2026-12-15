@@ -1,0 +1,47 @@
+# Cli
+
+Cli for [Diverge](https://github.com/divergenetwork/Diverge): a tool
+that gives an agent the Diverge command line.
+
+| | |
+|---|---|
+| **Image** | [`registry.diverge.network/diverge/cli`](https://diverge.network/registry/diverge/cli) |
+| **Folder** | [`Cli`](Cli) |
+| **Document** | [`Cli/.diverge/DIVERGE.md`](Cli/.diverge/DIVERGE.md) |
+
+An agent has one tool, `cli_run`, and gives it what follows
+`diverge run`, as a list of strings:
+
+```json
+{ "args": ["agents", "list", "--timeout", "30"] }
+```
+
+It answers what the CLI prints. Every request is there, with `--help`,
+the schemas and `--jq`. `--timeout` is required, so no call runs for
+ever. The daemon is the one the tool runs under, and the tool acts as
+an administrator of it: **an agent that has this tool can do anything
+on its daemon.** The [document](Cli/.diverge/DIVERGE.md) says how to
+give it to an agent.
+
+What follows is for working on this repository.
+
+## How it is built
+
+The CLI is not written here. It is the crate
+[`diverge-cli`](https://github.com/divergenetwork/Diverge/tree/main/diverge-cli),
+the code the `diverge` binary runs, imported with none of its host's
+parts. `Cli/src/line.rs` is what stands between it and an agent: the
+prefix taken off, `--timeout` required, and what was printed made the
+answer. `diverge-cli` and `diverge-sdk` are always the same version.
+
+**It does not build yet.** `diverge-cli` is not on crates.io, and the
+repository has no `Cargo.lock` until it is.
+
+## Releasing
+
+By hand, from Actions: **release cli**. The version is the `version`
+in [`Cli/Cargo.toml`](Cli/Cargo.toml).
+
+## License
+
+[MIT](LICENSE), © Objective Artificial Intelligence, Inc.
