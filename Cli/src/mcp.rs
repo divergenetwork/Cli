@@ -90,7 +90,17 @@ impl ServerHandler for Server {
             Ok(seconds) => seconds,
             Err(why) => return Ok(CallToolResponse::from(CallToolResult::error(vec![ContentBlock::text(why)]))),
         };
-        let answer = line::run(parameters.args, seconds, &Proxy(Client::new())).await;
+        // On a thread of its own: a run of the CLI's is not a future
+        // that may move between threads, since the jq it prints through
+        // is not, and a call here is served on whichever thread is free.
+        // The thread is the call's until it ends, which is at its
+        // timeout at the latest.
+        let runtime = tokio::runtime::Handle::current();
+        let run = tokio::task::spawn_blocking(move || runtime.block_on(line::run(parameters.args, seconds, &Proxy(Client::new()))));
+        let answer = match run.await {
+            Ok(answer) => answer,
+            Err(error) => return Ok(CallToolResponse::from(CallToolResult::error(vec![ContentBlock::text(format!("the call ended with no answer: {error}"))]))),
+        };
         let content = vec![ContentBlock::text(answer.text)];
         Ok(CallToolResponse::from(if answer.failed { CallToolResult::error(content) } else { CallToolResult::success(content) }))
     }

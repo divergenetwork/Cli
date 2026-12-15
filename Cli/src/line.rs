@@ -29,7 +29,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use diverge_cli::run::{Captured, Dial, Line};
+use diverge_cli::run::{Captured, Dial, Error, Line};
 use diverge_sdk::container_proxy::inside::Client;
 use diverge_sdk::wire::client::handle::Handle;
 
@@ -43,8 +43,8 @@ pub const NOTHING: &str = "[nothing was printed]";
 pub struct Proxy(pub Client);
 
 impl Dial for Proxy {
-    fn dial(&self) -> Pin<Box<dyn Future<Output = Result<Handle, String>> + Send + '_>> {
-        Box::pin(async move { self.0.daemon().await.map_err(|error| format!("the daemon could not be reached through the proxy: {error}")) })
+    fn dial(&self) -> Pin<Box<dyn Future<Output = Result<Handle, Error>> + Send + '_>> {
+        Box::pin(async move { self.0.daemon().await.map_err(|error| Error::Dial(format!("the proxy beside the tool did not reach it: {error}"))) })
     }
 }
 
@@ -137,8 +137,8 @@ mod tests {
     struct Never;
 
     impl Dial for Never {
-        fn dial(&self) -> Pin<Box<dyn Future<Output = Result<Handle, String>> + Send + '_>> {
-            Box::pin(async { Err("no daemon is dialled in a test".to_string()) })
+        fn dial(&self) -> Pin<Box<dyn Future<Output = Result<Handle, Error>> + Send + '_>> {
+            Box::pin(async { Err(Error::Dial("no daemon is dialled in a test".to_string())) })
         }
     }
 
@@ -201,5 +201,34 @@ mod tests {
         // A line the CLI does not take is its refusal, with its code.
         let unknown = run(list(&["no-such-family"]), 5, &Never).await;
         assert!(unknown.failed && unknown.text.ends_with("[exit code 2]"), "{unknown:?}");
+    }
+
+    #[tokio::test]
+    async fn it_is_the_clis_own_tree_without_what_is_a_hosts() {
+        let help = |line: &'static [&'static str]| async move { run(list(line), 5, &Never).await.text };
+        // The program is named as the tool is, and the families are the CLI's.
+        let root = help(&["--help"]).await;
+        assert!(root.contains("Usage: cli [OPTIONS] <COMMAND>"), "{root}");
+        for family in ["accounts", "agents", "daemons", "events", "images", "identities", "info", "logs", "postgres", "providers", "requests", "roles", "tools", "volumes"] {
+            assert!(root.lines().any(|line| line.trim_start().starts_with(family)), "{family}: {root}");
+        }
+        // No daemon and no account is named: there is one of each.
+        assert!(root.contains("--jq") && root.contains("--timeout") && !root.contains("--daemon") && !root.contains("--account"), "{root}");
+        // What needs a machine's own files, its terminal or its identities is not there.
+        let listed = |text: &str, request: &str| text.lines().any(|line| line.split_whitespace().next() == Some(request));
+        for family in [&["agents", "--help"][..], &["tools", "--help"]] {
+            let text = run(list(family), 5, &Never).await.text;
+            assert!(listed(&text, "exec") && listed(&text, "transfer") && listed(&text, "list"), "{text}");
+            for absent in ["terminal", "download", "upload"] {
+                assert!(!listed(&text, absent), "{absent}: {text}");
+            }
+        }
+        let volumes = help(&["volumes", "--help"]).await;
+        assert!(listed(&volumes, "transfer") && !listed(&volumes, "download") && !listed(&volumes, "upload"), "{volumes}");
+        let identities = help(&["identities", "--help"]).await;
+        assert!(listed(&identities, "list") && !listed(&identities, "login"), "{identities}");
+        // The schemas are printed with nothing dialled.
+        let schema = run(list(&["agents", "list", "request-schema"]), 5, &Never).await;
+        assert!(!schema.failed && schema.text.starts_with("{\"$schema\""), "{schema:?}");
     }
 }

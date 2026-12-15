@@ -34,6 +34,8 @@ the code the `diverge` binary runs, imported with none of its host's
 parts. `Cli/src/line.rs` is what stands between it and an agent: the
 prefix taken off, the call's timeout made the CLI's, and what was
 printed made the answer. `diverge-cli` and `diverge-sdk` are always the same version.
+Each call runs on a thread of its own, since a run of the CLI's does
+not move between threads.
 
 **It does not build yet.** `diverge-cli` is not on crates.io, and the
 repository has no `Cargo.lock` until it is.

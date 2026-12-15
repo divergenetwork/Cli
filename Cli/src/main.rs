@@ -41,6 +41,12 @@ use crate::arguments::Arguments;
 /// tool as `cli_run`. The same as `name` in `.diverge/DIVERGE.md`.
 const NAME: &str = "cli";
 
+/// The stack each of the runtime's workers has: sixteen mebibytes, the
+/// `diverge` binary's own figure. The largest of the CLI's requests is
+/// a deep one to poll. The memory is reserved, not used, until a stack
+/// grows into it.
+const STACK: usize = 16 * 1024 * 1024;
+
 /// The program: the server, or on `--schema`, the schema.
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
@@ -53,7 +59,7 @@ fn main() {
             std::process::exit(2);
         }
     }
-    let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("the runtime could not be built");
+    let runtime = tokio::runtime::Builder::new_multi_thread().thread_stack_size(STACK).enable_all().build().expect("the runtime could not be built");
     runtime.block_on(serve());
 }
 
