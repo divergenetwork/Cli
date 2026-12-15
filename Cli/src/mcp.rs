@@ -1,0 +1,93 @@
+//! The MCP server at `/mcp`: the one tool an agent calls.
+
+use std::sync::Arc;
+
+use diverge_sdk::container_proxy::inside::Client;
+use rmcp::model::{CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, Implementation, ListToolsResult, PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool};
+use rmcp::service::RequestContext;
+use rmcp::{ErrorData, RoleServer, ServerHandler};
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::Value;
+
+use crate::NAME;
+use crate::line::{self, Proxy};
+
+/// The tool's name: an agent sees it as `cli_run`.
+pub const TOOL: &str = "run";
+
+/// What the tool says of itself to the agent that calls it.
+const DESCRIPTION: &str = "Run one Diverge CLI command against the daemon this tool runs under, and answer what the CLI prints. \
+    `args` is the command line as a list of strings, one word or one JSON body to a string: what follows `diverge run`, as [\"agents\", \"list\", \"--timeout\", \"30\"] or [\"agents\", \"create\", \"{\\\"template\\\":\\\"...\\\",\\\"name\\\":\\\"helper\\\"}\", \"--timeout\", \"60\"]. A list that begins with `diverge run` has that taken off. Nothing is a shell: no quoting, no pipes, no variables. \
+    `--timeout <seconds>` is required in every line but one that asks for help: the call is abandoned when that long has passed, and what was printed by then is answered. Choose it for the request: seconds for a read, minutes for a build. A request that never ends by itself, a list with `--watch` or a log watched, runs for exactly that long. \
+    There is no `--daemon` and no `--account`: the daemon is this one, and the tool acts as itself, as an administrator of it. A body's `relay` has another daemon serve the request. \
+    `--help` works at every level and needs no timeout: [\"--help\"] lists the families of requests, [\"agents\", \"--help\"] the requests of one, [\"agents\", \"create\", \"--help\"] the flags of one. Beneath every request, `request-schema` prints the JSON Schema of the body it takes and `response-schema` the schema of every line it can print. `--jq <filter>` runs a jq filter over every answer. \
+    The answer is the CLI's output: one compact JSON line for each answer of the daemon, as `\"created\"`, `{\"found\":{...}}`, `\"not_found\"`, `\"forbidden\"` or `{\"error\":...}`. Those are answers, and no failure of this tool: read the line. The call fails only where the CLI itself would have exited with an error, a line that does not parse or a timeout among them, and the last line then says `[exit code N]`.";
+
+/// What `run` takes.
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Run {
+    /// The command line, as a list of strings: what follows `diverge
+    /// run`, with `--timeout <seconds>` among them.
+    pub args: Vec<String>,
+}
+
+/// The one tool, its input schema the JSON Schema of [`Run`].
+fn tool() -> Tool {
+    let schema = serde_json::to_value(schemars::schema_for!(Run)).ok().and_then(|value| value.as_object().cloned()).unwrap_or_default();
+    Tool::new(TOOL, DESCRIPTION, Arc::new(schema))
+}
+
+/// The MCP server: one for each session the proxy opens. It keeps
+/// nothing: every call dials the daemon anew, and leaves nothing open.
+#[derive(Clone)]
+pub struct Server;
+
+impl ServerHandler for Server {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build()).with_server_info(Implementation::new(NAME, env!("CARGO_PKG_VERSION")))
+    }
+
+    async fn list_tools(&self, _request: Option<PaginatedRequestParams>, _context: RequestContext<RoleServer>) -> Result<ListToolsResult, ErrorData> {
+        Ok(ListToolsResult::with_all_items(vec![tool()]))
+    }
+
+    async fn call_tool(&self, request: CallToolRequestParams, _context: RequestContext<RoleServer>) -> Result<CallToolResponse, ErrorData> {
+        if request.name != TOOL {
+            return Err(ErrorData::invalid_params(format!("there is no tool named {}", request.name), None));
+        }
+        let parameters: Run = match serde_json::from_value(Value::Object(request.arguments.clone().unwrap_or_default())) {
+            Ok(parameters) => parameters,
+            Err(error) => return Ok(CallToolResponse::from(CallToolResult::error(vec![ContentBlock::text(format!("the parameters are not what this tool takes: {error}. It takes `args`, a list of strings, and nothing else"))]))),
+        };
+        let answer = line::run(parameters.args, &Proxy(Client::new())).await;
+        let content = vec![ContentBlock::text(answer.text)];
+        Ok(CallToolResponse::from(if answer.failed { CallToolResult::error(content) } else { CallToolResult::success(content) }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn the_tool_takes_a_list_of_strings_and_nothing_else() {
+        let run: Run = serde_json::from_value(json!({ "args": ["agents", "list", "--timeout", "30"] })).expect("a line");
+        assert_eq!(run.args, ["agents", "list", "--timeout", "30"]);
+        assert!(serde_json::from_value::<Run>(json!({ "args": [] })).is_ok());
+        // Not a string to be split, not a number among them, and no parameter beside it: the timeout is in the list.
+        for wrong in [json!({}), json!({ "args": "agents list" }), json!({ "args": ["agents", 30] }), json!({ "args": ["agents"], "timeout_seconds": 30 }), json!({ "args": ["agents"], "stdin": "" })] {
+            assert!(serde_json::from_value::<Run>(wrong.clone()).is_err(), "{wrong}");
+        }
+        let tool = tool();
+        assert_eq!(tool.name, TOOL);
+        let schema = serde_json::to_value(&*tool.input_schema).expect("JSON");
+        assert_eq!((schema["required"].clone(), schema["properties"]["args"]["type"].clone(), schema["properties"]["args"]["items"]["type"].clone()), (json!(["args"]), json!("array"), json!("string")));
+        // One line, and it says the one rule that is not the CLI's.
+        let description = tool.description.as_deref().unwrap_or_default();
+        assert!(!description.contains('\n') && !description.contains("  ") && description.contains("`--timeout <seconds>` is required"), "{description}");
+    }
+}
