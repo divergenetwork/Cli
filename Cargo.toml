@@ -12,11 +12,11 @@ license = "MIT"
 repository = "https://github.com/divergenetwork/Cli"
 
 [workspace.dependencies]
-diverge-sdk = { version = "1.0.4" }
+diverge-sdk = { version = "1.0.6" }
 # The CLI itself, as a library: its `run` alone, with nothing of the
 # host's. The same version as the SDK, always: the two share the
 # connection a request is put on.
-diverge-cli = { version = "1.0.4", default-features = false }
+diverge-cli = { version = "1.0.6", default-features = false }
 axum = { version = "0.8.9" }
 rmcp = { version = "3.11.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 schemars = { version = "1.2.3" }
