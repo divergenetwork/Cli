@@ -7,7 +7,7 @@ use axum::Json;
 use axum::http::StatusCode;
 use diverge_sdk::container_proxy::inside::register::request::Request;
 use diverge_sdk::container_proxy::inside::register::response::Response;
-use diverge_sdk::shared::permission::{self, Grant, Reach, Tagging, accounts, agents, agents_templates, daemons, events, identities, images, postgres, postgres_compartments, providers, providers_daemons, roles, tools, tools_templates, volumes};
+use diverge_sdk::shared::permission::{self, Grant, Reach, Tagging, accounts, agents, agents_templates, daemons, events, identities, images, postgres, postgres_compartments, providers, roles, tools, tools_templates, volumes};
 use serde_json::{Value, json};
 
 use crate::arguments::Arguments;
@@ -29,7 +29,7 @@ fn tagging() -> Vec<Tagging> {
 /// agent that has this tool is an administrator of its daemon, and
 /// whoever gives the tool to an agent decides that by giving it.
 ///
-/// The kinds are the SDK's fifteen. One that a later Diverge adds is
+/// The kinds are the SDK's fourteen. One that a later Diverge adds is
 /// not asked for until it is added here.
 fn permissions() -> Vec<Grant> {
     let any = || permission::Within::Any;
@@ -54,11 +54,10 @@ fn permissions() -> Vec<Grant> {
         Grant::ToolsTemplates(tools_templates::Permission::Over { actions: vec![tools_templates::Over::Get, tools_templates::Over::List, tools_templates::Over::Arguments, tools_templates::Over::Delete], within: tools_templates::Within::Any }),
         Grant::ToolsTemplates(tools_templates::Permission::Attach { actions: vec![tools_templates::Attach::Attach, tools_templates::Attach::Detach], within: tools_templates::Within::Any, agents: agents::Within::Any }),
         Grant::ToolsTemplates(tools_templates::Permission::Tags { actions: tagging(), within: tools_templates::Within::Any, tags: any() }),
-        // Providers, and the daemons seen through them.
+        // Providers.
         Grant::Providers(providers::Permission::Make(vec![providers::Make::Add])),
         Grant::Providers(providers::Permission::Over { actions: vec![providers::Over::Get, providers::Over::List, providers::Over::Read, providers::Over::Edit, providers::Over::Delete, providers::Over::Enable, providers::Over::Disable], within: Reach::Any }),
         Grant::Providers(providers::Permission::Tags { actions: tagging(), within: Reach::Any, tags: any() }),
-        Grant::ProvidersDaemons(providers_daemons::Permission::Over { actions: vec![providers_daemons::Over::List, providers_daemons::Over::Listen, providers_daemons::Over::Message], within: Reach::Any }),
         // The records of other daemons, and relaying to them.
         Grant::Daemons(daemons::Permission::Make(vec![daemons::Make::Add])),
         Grant::Daemons(daemons::Permission::Over { actions: vec![daemons::Over::Get, daemons::Over::List, daemons::Over::Edit, daemons::Over::Delete, daemons::Over::Relay], within: Reach::Any }),
@@ -134,7 +133,6 @@ mod tests {
             { "providers": ["add"] },
             any("providers", json!(["get", "list", "read", "edit", "delete", "enable", "disable"])),
             tags("providers"),
-            any("providers_daemons", json!(["list", "listen", "message"])),
             { "daemons": ["add"] },
             any("daemons", json!(["get", "list", "edit", "delete", "relay"])),
             tags("daemons"),
@@ -157,9 +155,9 @@ mod tests {
             tags("identities"),
         ]);
         assert_eq!(serde_json::to_value(permissions()).expect("the grants are JSON"), whole);
-        // Every one of the fifteen kinds is asked for.
+        // Every one of the fourteen kinds is asked for.
         let kinds: std::collections::BTreeSet<String> = whole.as_array().expect("a list").iter().flat_map(|grant| grant.as_object().expect("a grant").keys().cloned()).collect();
-        assert_eq!(kinds.len(), 15);
+        assert_eq!(kinds.len(), 14);
         // What is written here is what the daemon reads back as grants.
         assert!(serde_json::from_value::<Vec<Grant>>(whole).is_ok());
     }
