@@ -19,9 +19,9 @@ the call may take:
 
 It answers what the CLI prints. Every request is there, with `--help`,
 the schemas and `--jq`. Every call has a timeout, fifteen minutes
-unless it gives another and a day at most, so none runs for ever. The daemon is the one the tool runs under, and the tool acts as
+unless it gives another and a day at most, so none runs for ever. The civilization is the one the tool runs under, and the tool acts as
 an administrator of it: **an agent that has this tool can do anything
-on its daemon.** The [document](Cli/.diverge/DIVERGE.md) says how to
+on its civilization.** The [document](Cli/.diverge/DIVERGE.md) says how to
 give it to an agent.
 
 What follows is for working on this repository.
@@ -38,7 +38,7 @@ Each call runs on a thread of its own, since a run of the CLI's does
 not move between threads.
 
 `diverge-cli` is on crates.io from 1.0.4. It is imported with
-`default-features = false`, which leaves out the daemon and the
+`default-features = false`, which leaves out the civilization and the
 provider it otherwise builds.
 
 ## Releasing

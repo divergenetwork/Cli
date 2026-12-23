@@ -24,12 +24,12 @@ pub const USUAL: u64 = 900;
 pub const LONGEST: u64 = 86_400;
 
 /// What the tool says of itself to the agent that calls it.
-const DESCRIPTION: &str = "Run one Diverge CLI command against the daemon this tool runs under, and answer what the CLI prints. \
+const DESCRIPTION: &str = "Run one Diverge CLI command against the civilization this tool runs under, and answer what the CLI prints. \
     `args` is the command line as a list of strings, one word or one JSON body to a string: what follows `diverge run`, as [\"agents\", \"list\"] or [\"agents\", \"create\", \"{\\\"template\\\":\\\"...\\\",\\\"name\\\":\\\"helper\\\"}\"]. A list that begins with `diverge run` has that taken off. Nothing is a shell: no quoting, no pipes, no variables. \
     `timeout` is how many seconds the call may take: 900 where absent, which is fifteen minutes, and 86400 at most, which is a day. When that long has passed the request is abandoned, and what was printed by then is answered. Give it for a request that takes longer, a build say, or to end sooner. A request that never ends by itself, a list with `--watch` or a log watched, runs for exactly that long. The CLI's own `--timeout` may still be written in `args`, and the call then ends at whichever is sooner. \
-    There is no `--daemon` and no `--account`: the daemon is this one, and the tool acts as itself, as an administrator of it. A body's `relay` has another daemon serve the request. \
+    There is no `--civilization` and no `--account`: the civilization is this one, and the tool acts as itself, as an administrator of it. A body's `relay` has another civilization serve the request. \
     `--help` works at every level: [\"--help\"] lists the families of requests, [\"agents\", \"--help\"] the requests of one, [\"agents\", \"create\", \"--help\"] the flags of one. Beneath every request, `request-schema` prints the JSON Schema of the body it takes and `response-schema` the schema of every line it can print. `--jq <filter>` runs a jq filter over every answer. \
-    The answer is the CLI's output: one compact JSON line for each answer of the daemon, as `\"created\"`, `{\"found\":{...}}`, `\"not_found\"`, `\"forbidden\"` or `{\"error\":...}`. Those are answers, and no failure of this tool: read the line. The call fails only where the CLI itself would have exited with an error, a line that does not parse or a timeout among them, and the last line then says `[exit code N]`.";
+    The answer is the CLI's output: one compact JSON line for each answer of the civilization, as `\"created\"`, `{\"found\":{...}}`, `\"not_found\"`, `\"forbidden\"` or `{\"error\":...}`. Those are answers, and no failure of this tool: read the line. The call fails only where the CLI itself would have exited with an error, a line that does not parse or a timeout among them, and the last line then says `[exit code N]`.";
 
 /// What `run` takes.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -65,7 +65,7 @@ fn tool() -> Tool {
 }
 
 /// The MCP server: one for each session the proxy opens. It keeps
-/// nothing: every call dials the daemon anew, and leaves nothing open.
+/// nothing: every call dials the civilization anew, and leaves nothing open.
 #[derive(Clone)]
 pub struct Server;
 

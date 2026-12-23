@@ -1,5 +1,5 @@
 //! `POST /register`: the registration, once, and what the tool asks of
-//! the daemon, which is everything.
+//! the civilization, which is everything.
 
 use std::sync::OnceLock;
 
@@ -7,7 +7,7 @@ use axum::Json;
 use axum::http::StatusCode;
 use diverge_sdk::container_proxy::inside::register::request::Request;
 use diverge_sdk::container_proxy::inside::register::response::Response;
-use diverge_sdk::shared::permission::{self, Grant, Reach, Tagging, accounts, agents, agents_templates, daemons, events, identities, images, postgres, postgres_compartments, providers, roles, tools, tools_templates, volumes};
+use diverge_sdk::shared::permission::{self, Grant, Reach, Tagging, accounts, agents, agents_templates, civilizations, events, identities, images, postgres, postgres_compartments, providers, roles, tools, tools_templates, volumes};
 use serde_json::{Value, json};
 
 use crate::arguments::Arguments;
@@ -20,13 +20,13 @@ fn tagging() -> Vec<Tagging> {
     vec![Tagging::Tag, Tagging::Untag]
 }
 
-/// What the tool asks of the daemon: **everything**. Every action of
+/// What the tool asks of the civilization: **everything**. Every action of
 /// every kind there is, over any record, with any tag.
 ///
 /// The tool is the command line, and a command line does what the one
 /// who holds it may do. Here that is the tool itself: a container has
 /// what it asks for and is given, and nothing by who calls it. So an
-/// agent that has this tool is an administrator of its daemon, and
+/// agent that has this tool is an administrator of its civilization, and
 /// whoever gives the tool to an agent decides that by giving it.
 ///
 /// The kinds are the SDK's fourteen. One that a later Diverge adds is
@@ -58,10 +58,10 @@ fn permissions() -> Vec<Grant> {
         Grant::Providers(providers::Permission::Make(vec![providers::Make::Add])),
         Grant::Providers(providers::Permission::Over { actions: vec![providers::Over::Get, providers::Over::List, providers::Over::Read, providers::Over::Edit, providers::Over::Delete, providers::Over::Enable, providers::Over::Disable], within: Reach::Any }),
         Grant::Providers(providers::Permission::Tags { actions: tagging(), within: Reach::Any, tags: any() }),
-        // The records of other daemons, and relaying to them.
-        Grant::Daemons(daemons::Permission::Make(vec![daemons::Make::Add])),
-        Grant::Daemons(daemons::Permission::Over { actions: vec![daemons::Over::Get, daemons::Over::List, daemons::Over::Edit, daemons::Over::Delete, daemons::Over::Relay], within: Reach::Any }),
-        Grant::Daemons(daemons::Permission::Tags { actions: tagging(), within: Reach::Any, tags: any() }),
+        // The records of other civilizations, and relaying to them.
+        Grant::Civilizations(civilizations::Permission::Make(vec![civilizations::Make::Add])),
+        Grant::Civilizations(civilizations::Permission::Over { actions: vec![civilizations::Over::Get, civilizations::Over::List, civilizations::Over::Edit, civilizations::Over::Delete, civilizations::Over::Relay], within: Reach::Any }),
+        Grant::Civilizations(civilizations::Permission::Tags { actions: tagging(), within: Reach::Any, tags: any() }),
         // Accounts and roles: who may do what.
         Grant::Accounts(accounts::Permission::Make(vec![accounts::Make::Create])),
         Grant::Accounts(accounts::Permission::Over { actions: vec![accounts::Over::Get, accounts::Over::List, accounts::Over::Edit, accounts::Over::Delete, accounts::Over::Logs, accounts::Over::Disconnect, accounts::Over::Request], within: Reach::Any }),
@@ -133,9 +133,9 @@ mod tests {
             { "providers": ["add"] },
             any("providers", json!(["get", "list", "read", "edit", "delete", "enable", "disable"])),
             tags("providers"),
-            { "daemons": ["add"] },
-            any("daemons", json!(["get", "list", "edit", "delete", "relay"])),
-            tags("daemons"),
+            { "civilizations": ["add"] },
+            any("civilizations", json!(["get", "list", "edit", "delete", "relay"])),
+            tags("civilizations"),
             { "accounts": ["create"] },
             any("accounts", json!(["get", "list", "edit", "delete", "logs", "disconnect", "request"])),
             tags("accounts"),
@@ -158,7 +158,7 @@ mod tests {
         // Every one of the fourteen kinds is asked for.
         let kinds: std::collections::BTreeSet<String> = whole.as_array().expect("a list").iter().flat_map(|grant| grant.as_object().expect("a grant").keys().cloned()).collect();
         assert_eq!(kinds.len(), 14);
-        // What is written here is what the daemon reads back as grants.
+        // What is written here is what the civilization reads back as grants.
         assert!(serde_json::from_value::<Vec<Grant>>(whole).is_ok());
     }
 }

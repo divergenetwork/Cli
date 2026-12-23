@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 /// Cli takes no arguments: `{}`. Any member is refused.
 //
-// There is nothing to choose: the tool asks the daemon for everything,
+// There is nothing to choose: the tool asks the civilization for everything,
 // and what it is told to do is each call's own. See
 // [`register`](crate::register).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -25,8 +25,8 @@ mod tests {
     #[test]
     fn the_arguments_are_read() {
         assert_eq!(serde_json::from_str::<Arguments>("{}").expect("no member is required"), Arguments {});
-        // Not a daemon, not an account, and not a list of grants: there is nothing to say.
-        for member in [r#"{"daemon":"local"}"#, r#"{"account":"admin"}"#, r#"{"grants":[]}"#] {
+        // Not a civilization, not an account, and not a list of grants: there is nothing to say.
+        for member in [r#"{"civilization":"local"}"#, r#"{"account":"admin"}"#, r#"{"grants":[]}"#] {
             assert!(serde_json::from_str::<Arguments>(member).is_err(), "{member}");
         }
     }

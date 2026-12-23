@@ -6,7 +6,7 @@
 //!
 //! 1. **`diverge run` is built in.** A line is what follows it. One
 //!    that is written with it has it taken off: see [`stripped`].
-//! 2. **There is no `--daemon` and no `--account`.** The daemon is the
+//! 2. **There is no `--civilization` and no `--account`.** The civilization is the
 //!    one this tool runs under, reached through the proxy beside the
 //!    program, and the one who asks is the tool: see [`Proxy`].
 //! 3. **Every call has a timeout, which is the call's own and not the
@@ -38,13 +38,13 @@ use crate::NAME;
 /// What a call that printed nothing, and ended well, answers.
 pub const NOTHING: &str = "[nothing was printed]";
 
-/// The daemon, as this tool reaches it: through the proxy beside the
+/// The civilization, as this tool reaches it: through the proxy beside the
 /// program, as the tool itself. Rule 2.
 pub struct Proxy(pub Client);
 
 impl Dial for Proxy {
     fn dial(&self) -> Pin<Box<dyn Future<Output = Result<Handle, Error>> + Send + '_>> {
-        Box::pin(async move { self.0.daemon().await.map_err(|error| Error::Dial(format!("the proxy beside the tool did not reach it: {error}"))) })
+        Box::pin(async move { self.0.civilization().await.map_err(|error| Error::Dial(format!("the proxy beside the tool did not reach it: {error}"))) })
     }
 }
 
@@ -52,18 +52,18 @@ impl Dial for Proxy {
 /// it was written: rule 1. In order, and each at most once:
 ///
 /// 1. A first `diverge`, the program's own name.
-/// 2. A first `daemon` that `run` follows. The CLI has no `daemon
+/// 2. A first `civilization` that `run` follows. The CLI has no `civilization
 ///    run`, and a line is often written with one all the same.
 /// 3. A first `run`.
 ///
 /// Nothing else is touched: no family of requests is named `diverge`
-/// or `run`, and a `daemon` that `run` does not follow is left for the
+/// or `run`, and a `civilization` that `run` does not follow is left for the
 /// CLI to refuse.
 pub fn stripped(mut arguments: Vec<String>) -> Vec<String> {
     if arguments.first().is_some_and(|first| first == "diverge") {
         arguments.remove(0);
     }
-    if arguments.first().is_some_and(|first| first == "daemon") && arguments.get(1).is_some_and(|second| second == "run") {
+    if arguments.first().is_some_and(|first| first == "civilization") && arguments.get(1).is_some_and(|second| second == "run") {
         arguments.remove(0);
     }
     if arguments.first().is_some_and(|first| first == "run") {
@@ -133,19 +133,19 @@ mod tests {
         words.iter().map(|word| word.to_string()).collect()
     }
 
-    /// A daemon that is never reached: nothing here puts a request.
+    /// A civilization that is never reached: nothing here puts a request.
     struct Never;
 
     impl Dial for Never {
         fn dial(&self) -> Pin<Box<dyn Future<Output = Result<Handle, Error>> + Send + '_>> {
-            Box::pin(async { Err(Error::Dial("no daemon is dialled in a test".to_string())) })
+            Box::pin(async { Err(Error::Dial("no civilization is dialled in a test".to_string())) })
         }
     }
 
     #[test]
     fn diverge_run_is_built_in_however_much_of_it_is_written() {
         let bare = list(&["agents", "list", "--watch"]);
-        for written in [&["diverge", "run"][..], &["daemon", "run"], &["diverge", "daemon", "run"], &["run"], &[]] {
+        for written in [&["diverge", "run"][..], &["civilization", "run"], &["diverge", "civilization", "run"], &["run"], &[]] {
             let mut line = list(written);
             line.extend(bare.clone());
             assert_eq!(stripped(line), bare, "{written:?}");
@@ -154,11 +154,11 @@ mod tests {
         assert_eq!(stripped(list(&["run", "run", "agents"])), list(&["run", "agents"]));
         assert_eq!(stripped(list(&["agents", "run"])), list(&["agents", "run"]));
         assert_eq!(stripped(list(&["diverge", "diverge", "agents"])), list(&["diverge", "agents"]));
-        // A `daemon` that `run` does not follow is the CLI's to refuse.
-        assert_eq!(stripped(list(&["daemon", "agents", "list"])), list(&["daemon", "agents", "list"]));
-        assert_eq!(stripped(list(&["daemon"])), list(&["daemon"]));
+        // A `civilization` that `run` does not follow is the CLI's to refuse.
+        assert_eq!(stripped(list(&["civilization", "agents", "list"])), list(&["civilization", "agents", "list"]));
+        assert_eq!(stripped(list(&["civilization"])), list(&["civilization"]));
         // The families whose names are near are left alone.
-        assert_eq!(stripped(list(&["daemons", "list"])), list(&["daemons", "list"]));
+        assert_eq!(stripped(list(&["civilizations", "list"])), list(&["civilizations", "list"]));
         assert!(stripped(Vec::new()).is_empty());
     }
 
@@ -188,10 +188,10 @@ mod tests {
 
     #[tokio::test]
     async fn every_call_is_put_with_a_timeout_and_the_lines_own_is_left_to_it() {
-        // A line is put, with or without a timeout of its own: here the daemon cannot be reached, which is the CLI's failure and not a refusal of the line.
+        // A line is put, with or without a timeout of its own: here the civilization cannot be reached, which is the CLI's failure and not a refusal of the line.
         for line in [&["agents", "list"][..], &["run", "agents", "list", "--watch"], &["diverge", "run", "agents", "list"], &["agents", "list", "--timeout", "30"], &["--timeout", "2", "agents", "list"]] {
             let put = run(list(line), 5, &Never).await;
-            assert!(put.failed && put.text.contains("no daemon is dialled in a test"), "{line:?}: {put:?}");
+            assert!(put.failed && put.text.contains("no civilization is dialled in a test"), "{line:?}: {put:?}");
         }
         // Help is the CLI's own, and is no failure.
         for line in [&["--help"][..], &["agents", "--help"], &["diverge", "run", "agents", "list", "--help"]] {
@@ -209,11 +209,11 @@ mod tests {
         // The program is named as the tool is, and the families are the CLI's.
         let root = help(&["--help"]).await;
         assert!(root.contains("Usage: cli [OPTIONS] <COMMAND>"), "{root}");
-        for family in ["accounts", "agents", "daemons", "events", "images", "identities", "info", "logs", "postgres", "providers", "requests", "roles", "tools", "volumes"] {
+        for family in ["accounts", "agents", "civilizations", "events", "images", "identities", "info", "logs", "postgres", "providers", "requests", "roles", "tools", "volumes"] {
             assert!(root.lines().any(|line| line.trim_start().starts_with(family)), "{family}: {root}");
         }
-        // No daemon and no account is named: there is one of each.
-        assert!(root.contains("--jq") && root.contains("--timeout") && !root.contains("--daemon") && !root.contains("--account"), "{root}");
+        // No civilization and no account is named: there is one of each.
+        assert!(root.contains("--jq") && root.contains("--timeout") && !root.contains("--civilization") && !root.contains("--account"), "{root}");
         // What needs a machine's own files, its terminal or its identities is not there.
         let listed = |text: &str, request: &str| text.lines().any(|line| line.split_whitespace().next() == Some(request));
         for family in [&["agents", "--help"][..], &["tools", "--help"]] {
