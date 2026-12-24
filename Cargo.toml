@@ -3,7 +3,7 @@
 name = "cli"
 publish = false
 # The image's version: what a release tags it with.
-version = "1.0.3"
+version = "1.0.4"
 edition = "2024"
 authors = ["Objective Artificial Intelligence, Inc."]
 license = "MIT"
@@ -14,11 +14,11 @@ name = "cli"
 path = "src/main.rs"
 
 [dependencies]
-diverge-sdk = { version = "1.1.1" }
+diverge-sdk = { version = "1.1.2" }
 # The CLI itself, as a library: its `run` alone, with nothing of the
 # host's. The same version as the SDK, always: the two share the
 # connection a request is put on.
-diverge-cli = { version = "1.1.1", default-features = false }
+diverge-cli = { version = "1.1.2", default-features = false }
 axum = { version = "0.8.9" }
 rmcp = { version = "3.16.0", default-features = false, features = ["server", "transport-streamable-http-server"] }
 schemars = { version = "1.2.3" }
