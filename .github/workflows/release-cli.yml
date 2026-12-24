@@ -1,7 +1,7 @@
 # Releases Cli's image, `cli`, to registry.diverge.network, by hand:
 # Actions, this workflow, Run workflow.
 #
-# Its version is the `version` of `Cli/Cargo.toml`. It is tagged with
+# Its version is the `version` of `Cargo.toml`. It is tagged with
 # that and with `latest`. What it does is `release-image.yml`.
 
 name: release cli
@@ -23,5 +23,5 @@ jobs:
     uses: ./.github/workflows/release-image.yml
     with:
       image: cli
-      folder: Cli
+      folder: .
       namespace: diverge

@@ -1,17 +1,19 @@
-# Cli: a tool that is the Diverge command line. An agent gives it what
-# follows `diverge run`, and has back what the CLI prints. Its one
-# member is its image.
-[workspace]
-resolver = "3"
-members = ["Cli"]
-
-[workspace.package]
+# The image `cli`: the tool that is the Diverge command line.
+[package]
+name = "cli"
+publish = false
+# The image's version: what a release tags it with.
+version = "1.0.2"
 edition = "2024"
 authors = ["Ronald Lewis Riggles III"]
 license = "MIT"
 repository = "https://github.com/divergenetwork/Cli"
 
-[workspace.dependencies]
+[[bin]]
+name = "cli"
+path = "src/main.rs"
+
+[dependencies]
 diverge-sdk = { version = "1.1.0" }
 # The CLI itself, as a library: its `run` alone, with nothing of the
 # host's. The same version as the SDK, always: the two share the
@@ -22,4 +24,4 @@ rmcp = { version = "3.16.0", default-features = false, features = ["server", "tr
 schemars = { version = "1.2.3" }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
-tokio = { version = "1.54.1", default-features = false, features = ["net", "rt-multi-thread", "sync"] }
+tokio = { version = "1.54.1", default-features = false, features = ["net", "rt-multi-thread", "sync", "macros"] }
