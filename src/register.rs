@@ -46,7 +46,7 @@ fn permissions() -> Vec<Grant> {
         Grant::AgentsTemplates(agents_templates::Permission::Tags { actions: tagging(), within: agents_templates::Within::Any, tags: any() }),
         // Tools, and their templates: among them, giving any agent any tool and taking it.
         Grant::Tools(tools::Permission::Over {
-            actions: vec![tools::Over::Get, tools::Over::List, tools::Over::Arguments, tools::Over::Download, tools::Over::Upload, tools::Over::Transfer, tools::Over::Filetree, tools::Over::Exec, tools::Over::Frontend, tools::Over::Api, tools::Over::Connect, tools::Over::Logs, tools::Over::Request, tools::Over::Usage],
+            actions: vec![tools::Over::Get, tools::Over::List, tools::Over::Arguments, tools::Over::Download, tools::Over::Upload, tools::Over::Transfer, tools::Over::Filetree, tools::Over::Exec, tools::Over::Frontend, tools::Over::Api, tools::Over::Logs, tools::Over::Request, tools::Over::Usage],
             within: tools::Within::Any,
         }),
         Grant::Tools(tools::Permission::Tags { actions: tagging(), within: tools::Within::Any, tags: any() }),
@@ -124,7 +124,7 @@ mod tests {
             { "agents_templates": ["create"] },
             any("agents_templates", json!(["get", "list", "arguments", "delete"])),
             tags("agents_templates"),
-            any("tools", json!(["get", "list", "arguments", "download", "upload", "transfer", "filetree", "exec", "frontend", "api", "connect", "logs", "request", "usage"])),
+            any("tools", json!(["get", "list", "arguments", "download", "upload", "transfer", "filetree", "exec", "frontend", "api", "logs", "request", "usage"])),
             tags("tools"),
             { "tools_templates": ["create"] },
             any("tools_templates", json!(["get", "list", "arguments", "delete"])),
