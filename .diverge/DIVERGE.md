@@ -29,22 +29,24 @@ civilization itself.
 
 ## Setting it up
 
-```bash
-diverge run tools templates create '{
+Make a tool template, and attach it to the agent:
+
+```json
+{
   "image": {"digest": "sha256:<this image's digest>",
             "references": [{"registry": "registry.diverge.network", "name": "diverge/cli"}]},
   "extra_memory": 0,
   "extra_disk": 0,
   "arguments": {},
   "authorizer": "admin"
-}'
-# {"created":"<tool template id>"}
-diverge run agents attach '{"agent":{"name":"<agent>"},"template":"<tool template id>"}'
-# "attached"
+}
 ```
 
-It takes no arguments. `authorizer` is what it may do: see
-[What it is allowed to do](#what-it-is-allowed-to-do). Each agent you give it to has one of its own.
+- **`arguments`** is empty: it takes none.
+- **`authorizer`** is what the tool may do, and so what the agent may do
+  with it: see [What it is allowed to do](#what-it-is-allowed-to-do).
+
+Each agent you give it to has one of its own.
 
 ## What an agent does with it
 
