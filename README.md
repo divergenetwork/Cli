@@ -18,9 +18,10 @@ the call may take:
 
 It answers what the CLI prints. Every request is there, with `--help`,
 the schemas and `--jq`. Every call has a timeout, fifteen minutes
-unless it gives another and a day at most, so none runs for ever. The civilization is the one the tool runs under, and the tool acts as
-an administrator of it: **an agent that has this tool can do anything
-on its civilization.** The [document](.diverge/DIVERGE.md) says how to
+unless it gives another and a day at most, so none runs for ever. The civilization is the one the tool runs
+under, and what the tool may do there is its template's `authorizer`:
+**with `"admin"`, an agent that has this tool can do anything on its
+civilization.** The [document](.diverge/DIVERGE.md) says how to
 give it to an agent.
 
 What follows is for working on this repository.

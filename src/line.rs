@@ -209,7 +209,7 @@ mod tests {
         // The program is named as the tool is, and the families are the CLI's.
         let root = help(&["--help"]).await;
         assert!(root.contains("Usage: cli [OPTIONS] <COMMAND>"), "{root}");
-        for family in ["accounts", "agents", "civilizations", "events", "images", "identities", "info", "logs", "postgres", "providers", "requests", "roles", "tools", "volumes"] {
+        for family in ["accounts", "agents", "civilizations", "events", "images", "identities", "info", "logs", "postgres", "providers", "requests", "tools"] {
             assert!(root.lines().any(|line| line.trim_start().starts_with(family)), "{family}: {root}");
         }
         // No civilization and no account is named: there is one of each.
@@ -223,8 +223,6 @@ mod tests {
                 assert!(!listed(&text, absent), "{absent}: {text}");
             }
         }
-        let volumes = help(&["volumes", "--help"]).await;
-        assert!(listed(&volumes, "transfer") && !listed(&volumes, "download") && !listed(&volumes, "upload"), "{volumes}");
         let identities = help(&["identities", "--help"]).await;
         assert!(listed(&identities, "list") && !listed(&identities, "login"), "{identities}");
         // The schemas are printed with nothing dialled.

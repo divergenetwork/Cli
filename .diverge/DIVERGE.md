@@ -2,7 +2,7 @@
 {
   "type": "tool",
   "name": "cli",
-  "description": "Gives an agent the Diverge command line: every request the civilization takes, as an administrator of it.",
+  "description": "Gives an agent the Diverge command line: every request the civilization takes, as far as you allow it.",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "title": "Arguments",
@@ -22,8 +22,10 @@ Gives an agent the Diverge command line. The agent runs any request
 your civilization takes, the way you do with `diverge run`, and reads what
 the CLI prints.
 
-**An agent that has this tool is an administrator of your civilization.**
-Give it only to an agent you would hand the civilization itself.
+**You decide what it may do, with the template's `authorizer`.** With
+`"admin"`, an agent that has this tool can do anything on your
+civilization: give that one only to an agent you would hand the
+civilization itself.
 
 ## Setting it up
 
@@ -33,13 +35,16 @@ diverge run tools templates create '{
             "references": [{"registry": "registry.diverge.network", "name": "diverge/cli"}]},
   "extra_memory": 0,
   "extra_disk": 0,
-  "arguments": {}
+  "arguments": {},
+  "authorizer": "admin"
 }'
 # {"created":"<tool template id>"}
-diverge run agents edit '{"agent":{"name":"<agent>"},"patch":[{"op":"add","path":"/tools/<tool template id>","value":{}}]}'
+diverge run agents attach '{"agent":{"name":"<agent>"},"template":"<tool template id>"}'
+# "attached"
 ```
 
-It takes no arguments. Each agent you give it to has one of its own.
+It takes no arguments. `authorizer` is what it may do: see
+[What it is allowed to do](#what-it-is-allowed-to-do). Each agent you give it to has one of its own.
 
 ## What an agent does with it
 
@@ -65,33 +70,32 @@ many seconds the call may take.
 - **A line written with `diverge run` in front** has that taken off.
 - **It has no terminal, and moves no file to or from a machine.** The
   requests `terminal`, `download`, `upload` and `identities login` are
-  not there. `transfer` moves files between containers and volumes,
-  and `exec` runs a command in one.
-- **Two requests do less than in the CLI**, which feeds them from its
-  standard input, and the tool has none. `tools api` and
-  `tools frontend` send a request with no body. `requests listen`
-  shows the requests that wait, and cannot answer one.
+  not there. `transfer` moves files between containers, and `exec`
+  runs a command in one.
+- **`tools api` and `tools frontend` send a request with no body.** The
+  CLI reads the body from its standard input, and the tool has none.
 
 What an agent makes with it is recorded on the civilization as made by that
 agent's Cli tool.
 
 ## What it is allowed to do
 
-Everything. It asks your civilization for every action there is, over
-everything:
+What its template's `authorizer` allows, whatever the agent asks for:
 
-- **Agents and tools**, and their templates: make, change and delete
-  them, give any agent any tool, message agents, run commands in any
-  container, read and write its files, read every log.
-- **Accounts and roles**: make and delete them, and so decide who may
-  do what, itself included.
-- **Providers and other civilizations**: add and remove them, and have
-  another civilization serve a request.
-- **Volumes, the database and images**: read, write and delete them.
-- **The identities signed in on the civilization's host.**
+- **`"admin"`: everything.** The agent can make, change and delete
+  agents, tools and their templates, run commands in any container,
+  read and delete every log, and work on providers, other
+  civilizations, images, the database and the identities signed in on
+  the civilization's host. It can also make accounts and templates that
+  are `"admin"` themselves, and so decide who may do what.
+- **An authorizer tool of yours: what that tool allows**, request by
+  request. An agent that is refused is told so, with the tool's reason
+  if it gives one.
+- **`"none"`: nothing.** Every request is refused, and only `--help`
+  and the schemas work.
 
-Nothing narrows it, and there is no argument that does. For an agent
-that should do less, use a tool made for that one thing.
+The `authorizer` is part of the template. To change it, make another
+template, detach this one and attach the other.
 
 ## What it keeps
 
@@ -103,7 +107,9 @@ Nothing. Each call stands alone.
 |---|---|
 | `[exit code 1]`, and that the request was not complete within its seconds | the call's `timeout` was too short for the request: it is fifteen minutes where none is given. Ask again with more |
 | `[exit code 2]` | the line is not one the CLI takes. `["--help"]`, or `--help` after any family, says what is |
-| `"forbidden"` on a request with `relay` | the other civilization decides, by the account your civilization's record of it names. Give that account what the request needs, on that civilization |
+| `"unauthorized"`, or `{"unauthorized_with_message":…}` | the template's `authorizer` does not allow the request. Allow it there, or give the agent a tool whose template names another |
+| `{"unauthorized_with_error":…}` | the authorizer tool gave no answer. Its log says why |
+| `"unauthorized"` on a request with `relay` only | the other civilization refused it, by the account your civilization's record of it names. That account's authorizer, on that civilization, is what must allow it |
 | the tool does not start | its template was made with arguments. Make it with `"arguments": {}` |
 
 ## Source

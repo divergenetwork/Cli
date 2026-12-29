@@ -11,9 +11,8 @@ use serde::{Deserialize, Serialize};
 
 /// Cli takes no arguments: `{}`. Any member is refused.
 //
-// There is nothing to choose: the tool asks the civilization for everything,
-// and what it is told to do is each call's own. See
-// [`register`](crate::register).
+// There is nothing to choose: what the tool may do is its template's
+// `authorizer`, and what it is told to do is each call's own.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Arguments {}
