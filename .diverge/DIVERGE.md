@@ -29,7 +29,8 @@ civilization itself.
 
 ## Setting it up
 
-Make a tool template, and attach it to the agent:
+Make a tool template, and attach it to the agent or list it in the
+`tools` of the agent's template:
 
 ```json
 {
