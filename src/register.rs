@@ -1,16 +1,15 @@
 //! `POST /register`: the registration, once.
 
-use std::sync::OnceLock;
-
 use axum::Json;
 use axum::http::StatusCode;
 use diverge_sdk::container_proxy::inside::register::request::Request;
 use serde_json::{Value, json};
+use tokio::sync::OnceCell;
 
 use crate::arguments::Arguments;
 
 /// That the one registration was made.
-static REGISTERED: OnceLock<()> = OnceLock::new();
+static REGISTERED: OnceCell<()> = OnceCell::const_new();
 
 /// `POST /register`. The rules:
 ///
@@ -25,7 +24,7 @@ pub async fn register(Json(request): Json<Request>) -> Result<StatusCode, (Statu
     // Rule 1.
     serde_json::from_value::<Arguments>(request.arguments).map_err(|error| (StatusCode::BAD_REQUEST, Json(json!({ "kind": "arguments", "error": error.to_string() }))))?;
     // Rule 2.
-    REGISTERED.set(()).map_err(|()| (StatusCode::CONFLICT, Json(json!({ "kind": "registered", "error": "already registered, and it never changes" }))))?;
+    REGISTERED.set(()).map_err(|_| (StatusCode::CONFLICT, Json(json!({ "kind": "registered", "error": "already registered, and it never changes" }))))?;
     // Rule 3.
     Ok(StatusCode::NO_CONTENT)
 }
